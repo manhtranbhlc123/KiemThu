@@ -1,0 +1,318 @@
+tags:
+  - name: Auth
+
+paths:
+  /auth/register:
+    post:
+      tags:
+        - Auth
+      summary: Đăng Ký
+      description: API cho phép người dùng đăng ký tài khoản mới.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - fullname
+                - email
+                - password
+                - confirmPassword
+              properties:
+                fullname:
+                  type: string
+                  example: "Nguyễn Văn A"
+                email:
+                  type: string
+                  format: email
+                  example: "nguyenvana@gamil.com"
+                password:
+                  type: string
+                  format: password
+                  example: "123456"
+                confirmPassword:
+                  type: string
+                  format: password
+                  example: "123456"
+      responses:
+        201:
+          description: Đăng ký thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: number
+                    example: 201
+                  message:
+                    type: string
+                    example: "Đăng ký thành công"
+                  data:
+                    type: null
+        403:
+          description: Email đã được đăng ký hoặc xác nhận mật khẩu không khớp
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: number
+                    example: 403
+                  message:
+                    type: string
+                    example: "Email đã được đăng ký"
+                  data:
+                    type: null
+
+  /auth/login:
+    post:
+      tags:
+        - Auth
+      summary: Đăng nhập
+      description: Người dùng nhập email và mật khẩu để đăng nhập vào hệ thống.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: user1@gmail.com
+                password:
+                  type: string
+                  format: password
+                  example: "123456"
+      responses:
+        "200":
+          description: Đăng nhập thành công, trả về access token, refresh token và thông tin người dùng.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_token:
+                    type: string
+                    example: "eyJhbGciOiJIUzI1Ni...xYjE5ZDFhYTFjZTIiLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3NDI1NjY2MDYsImV4cCI6MTc0MjY1MzAwNn0.TEqeiNT6pXXQrNAsoqFjBXu41mT-ZglteSR20KMTCiA"
+                  refresh_token:
+                    type: string
+                    example: "eyJhbGciOiJIUzI1Ni..."
+                  user:
+                    $ref: "#/components/schemas/User"
+        "400":
+          description: Thông tin không hợp lệ (thiếu email hoặc mật khẩu, sai định dạng email, v.v.)
+        "401":
+          description: Sai email hoặc mật khẩu
+        "404":
+          description: Người dùng không tồn tại
+        "500":
+          description: Lỗi server
+
+  /auth/logout:
+    post:
+      tags:
+        - Auth
+      summary: Đăng xuất
+      description: Người dùng đăng xuất khỏi hệ thống, làm mất hiệu lực refresh token.
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Đăng xuất thành công
+        "401":
+          description: Không có quyền truy cập
+        "500":
+          description: Lỗi server
+
+  /auth/forgotPassword:
+    post:
+      tags:
+        - Auth
+      summary: Quên mật khẩu
+      description: Gửi email đặt lại mật khẩu.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: lengoctai2402@gmail.com
+      responses:
+        "200":
+          description: Email đặt lại mật khẩu đã được gửi
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                    example: "Gửi email đặt lại mật khẩu thành công"
+                  data:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Thành công"
+                      otpExpires:
+                        type: string
+                        format: date-time
+                        example: "2025-03-21T14:39:32.729Z"
+        "400":
+          description: Email không hợp lệ
+        "500":
+          description: Lỗi server
+
+  /auth/verifyCode:
+    post:
+      tags:
+        - Auth
+      summary: Xác thực mã OTP
+      description: Xác thực mã OTP khi đặt lại mật khẩu.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - otpCode
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: lengoctai2402@gmail.com
+                otpCode:
+                  type: string
+                  example: "3456"
+      responses:
+        "200":
+          description: Mã xác thực đã được gửi
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                    example: "Mã OTP Hợp Lệ"
+                  data:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Xác Thực Thành công"
+
+        "400":
+          description: Mã không hợp lệ hoặc hết hạn
+        "500":
+          description: Lỗi server
+
+  /auth/change-password:
+    post:
+      tags:
+        - Auth
+      summary: Thay đổi mật khẩu
+      description: Đổi mật khẩu mới sau khi xác thực mã OTP.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - newPassword
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: johndoe@example.com
+                newPassword:
+                  type: string
+                  format: password
+                  example: "newpassword123"
+      responses:
+        "200":
+          description: Thay đổi mật khẩu thành công
+        "400":
+          description: Mật khẩu không hợp lệ
+        "500":
+          description: Lỗi server
+
+components:
+  schemas:
+    User:
+      type: object
+      description: Thông tin người dùng
+      properties:
+        user_id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        fullname:
+          type: string
+          example: "John Doe"
+        email:
+          type: string
+          format: email
+          example: "user1@gmail.com"
+        emailVerified:
+          type: boolean
+          example: false
+        isLock:
+          type: boolean
+          example: false
+        phone:
+          type: string
+          example: "+84901234567"
+        avatar:
+          type: string
+          format: uri
+          example: "https://img.freepik.com/example-avatar.jpg"
+        balance:
+          type: number
+          format: double
+          example: 1000.50
+        roles:
+          type: string
+          enum: ["Admin", "User", "Agent"]
+          example: "User"
+        score:
+          type: integer
+          example: 150
+        createdAt:
+          type: string
+          format: date-time
+          example: "2024-03-09T12:00:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2024-03-09T12:30:00Z"
+
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

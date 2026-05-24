@@ -1,0 +1,16 @@
+FROM node:20
+
+WORKDIR /app
+
+# Copy package files và lock file
+COPY package.json yarn.lock ./
+
+# Cài dependencies (và rebuild bcrypt trong môi trường Linux)
+RUN yarn install && npm rebuild bcrypt --build-from-source
+
+# Copy toàn bộ mã nguồn (nhờ .dockerignore để không copy node_modules)
+COPY . .
+
+EXPOSE 5000
+
+CMD ["yarn", "run", "dev"]
